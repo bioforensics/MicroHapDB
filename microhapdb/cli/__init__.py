@@ -14,11 +14,12 @@
 
 from . import lookup, marker, population, frequency, summarize
 from argparse import ArgumentParser, RawDescriptionHelpFormatter
+from hashlib import file_digest
 import microhapdb
 from pyfaidx import Fasta as FastaIdx
 from subprocess import run
+from tqdm import tqdm
 from urllib.request import urlretrieve
-
 
 subparser_funcs = {
     "lookup": lookup.subparser,
@@ -97,8 +98,25 @@ def print_files():
 def download_hg38():  # pragma: no cover
     url = "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz"
     path = microhapdb.data_file("hg38.fasta")
-    pathgz = f"{path}.gz"
-    urlretrieve(url, pathgz)
-    run(["gunzip", pathgz])
+    with tqdm(unit="B", unit_scale=True, unit_divisor=1024, miniters=1, desc=path.name) as t:
+        urlretrieve(url, f"{path}.gz", reporthook=update_hook(t))
+    run(["gunzip", f"{path}.gz"])
+    with open(path, "rb") as fh:
+        md5_hash = file_digest(fh, "md5").hexdigest()
+        if md5_hash != "a6da8681616c05eb542f1d91606a7b2f":
+            message = f"failed integrity check: reference genome {path} appears to be corrupted"
+            raise ValueError(message)
     hg38 = FastaIdx(path)
     _ = hg38["chr13"][53486574:53486837]  # Ensure index is built
+
+
+def update_hook(t):
+    last_b = [0]
+
+    def update_to(b=1, bsize=1, tsize=None):
+        if tsize is not None and tsize != -1:
+            t.total = tsize
+        t.update((b - last_b[0]) * bsize)
+        last_b[0] = b
+
+    return update_to
