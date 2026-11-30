@@ -13,7 +13,6 @@
 from setuptools import setup
 import versioneer
 
-
 desc = "Portable database of microhaplotype marker and allele frequency data"
 with open("README.md", "r") as infile:
     longdesc = infile.read()
@@ -31,7 +30,7 @@ setup(
     packages=["microhapdb", "microhapdb.cli", "microhapdb.tests"],
     package_data={"microhapdb": ["microhapdb/data/*", "microhapdb/data/tests/*"]},
     include_package_data=True,
-    install_requires=["pandas>=1.2", "pyfaidx>=0.7"],
+    install_requires=["pandas>=1.2", "pyfaidx>=0.7", "tqdm"],
     entry_points={"console_scripts": ["microhapdb = microhapdb.cli:main"]},
     classifiers=[
         "Environment :: Console",
